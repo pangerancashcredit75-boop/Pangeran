@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.customerAddress is string && data.customerAddress.size() <= 250 &&
+             data.customerIdNumber is string && data.customerIdNumber.size() <= 40 &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             data.category in ['PERABOTAN', 'ELEKTRONIK'] &&
+             data.saleType in ['CASH', 'CREDIT'] &&
+             data.capitalAmount is int && data.capitalAmount >= 0 && data.capitalAmount <= 100000000000 &&
+             data.sellingPrice is int && data.sellingPrice > 0 && data.sellingPrice <= 100000000000 &&
+             data.downPayment is int && data.downPayment >= 0 && data.downPayment <= data.sellingPrice &&
+             data.initialDebt is int && data.initialDebt >= 0 && data.initialDebt <= data.sellingPrice &&
+             data.totalPaid is int && data.totalPaid >= 0 && data.totalPaid <= data.sellingPrice &&
+             data.remainingDebt is int && data.remainingDebt >= 0 && data.remainingDebt <= data.sellingPrice &&
+             data.tenorMonths is int && data.tenorMonths >= 0 && data.tenorMonths <= 120 &&
+             data.monthlyInstallment is int && data.monthlyInstallment >= 0 && data.monthlyInstallment <= data.sellingPrice &&
+             data.installmentsPaidCount is int && data.installmentsPaidCount >= 0 && data.installmentsPaidCount <= 240 &&
+             data.status in ['BERJALAN', 'LUNAS'] &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCashflow(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.type in ['MASUK', 'KELUAR'] &&
+             data.category in ['MODAL_BARANG', 'DP_PENJUALAN', 'PENJUALAN_CASH', 'CICILAN_PELANGGAN', 'OPERASIONAL', 'TAMBAH_MODAL'] &&
+             data.amount is int && data.amount > 0 && data.amount <= 100000000000 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.transactionId is string && data.transactionId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() <= 100 &&
+             data.installmentNumber is int && data.installmentNumber >= 0 && data.installmentNumber <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/transactions/{transactionId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(transactionId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(transactionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'customerName', 'customerPhone', 'customerAddress', 'customerIdNumber',
+                         'itemName', 'category', 'saleType', 'capitalAmount', 'sellingPrice',
+                         'downPayment', 'initialDebt', 'totalPaid', 'remainingDebt',
+                         'tenorMonths', 'monthlyInstallment', 'installmentsPaidCount', 'status',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'customerName', 'customerPhone', 'customerAddress', 'customerIdNumber',
+                         'itemName', 'category', 'saleType', 'capitalAmount', 'sellingPrice',
+                         'downPayment', 'initialDebt', 'totalPaid', 'remainingDebt',
+                         'tenorMonths', 'monthlyInstallment', 'installmentsPaidCount', 'status',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTransaction(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(transactionId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'totalPaid', 'remainingDebt', 'installmentsPaidCount', 'status', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'customerName', 'customerPhone', 'customerAddress', 'customerIdNumber', 'notes', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(transactionId);
+    }
+
+    match /users/{userId}/cashflows/{cashflowId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(cashflowId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(cashflowId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'type', 'category', 'amount', 'title', 'description',
+                         'transactionId', 'customerName', 'installmentNumber', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'type', 'category', 'amount', 'title', 'description',
+                         'transactionId', 'customerName', 'installmentNumber', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCashflow(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(cashflowId) &&
+                       isValidCashflow(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'type', 'category', 'amount', 'title', 'description', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(cashflowId);
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">MuYu GRUP</string>
+    <string name="app_subtitle">Pencatatan Cash &amp; Credit Perabotan &amp; Elektronik</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_customers">Pelanggan</string>
+    <string name="nav_cashflow">Arus Kas</string>
+    <string name="nav_recap">Rekap</string>
+    <string name="add_transaction">Tambah Transaksi</string>
+    <string name="add_cashflow">Catat Kas Manual</string>
+    <string name="pay_installment">Bayar Cicilan</string>
+</resources>

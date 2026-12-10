@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "TransaksiPenjualan": {
+      "title": "TransaksiPenjualan",
+      "description": "Pencatatan transaksi penjualan cash atau credit barang perabotan dan elektronik beserta identitas pelanggan, modal, hutang, dan cicilan.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik akun Google yang mencatat transaksi."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Nama lengkap pelanggan."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Nomor telepon atau WhatsApp pelanggan."
+        },
+        "customerAddress": {
+          "type": "string",
+          "description": "Alamat lengkap pelanggan."
+        },
+        "customerIdNumber": {
+          "type": "string",
+          "description": "Nomor identitas atau KTP pelanggan."
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Nama barang perabotan atau elektronik."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PERABOTAN", "ELEKTRONIK"],
+          "description": "Kategori barang."
+        },
+        "saleType": {
+          "type": "string",
+          "enum": ["CASH", "CREDIT"],
+          "description": "Jenis transaksi cash atau credit."
+        },
+        "capitalAmount": {
+          "type": "integer",
+          "description": "Nominal modal barang dalam Rupiah."
+        },
+        "sellingPrice": {
+          "type": "integer",
+          "description": "Harga jual total dalam Rupiah."
+        },
+        "downPayment": {
+          "type": "integer",
+          "description": "Nominal uang muka (DP) dalam Rupiah."
+        },
+        "initialDebt": {
+          "type": "integer",
+          "description": "Nominal hutang awal pelanggan dalam Rupiah."
+        },
+        "totalPaid": {
+          "type": "integer",
+          "description": "Total nominal pembayaran yang sudah masuk dari pelanggan."
+        },
+        "remainingDebt": {
+          "type": "integer",
+          "description": "Sisa hutang pelanggan saat ini."
+        },
+        "tenorMonths": {
+          "type": "integer",
+          "description": "Lama waktu cicilan dalam bulan."
+        },
+        "monthlyInstallment": {
+          "type": "integer",
+          "description": "Nominal cicilan per bulan dalam Rupiah."
+        },
+        "installmentsPaidCount": {
+          "type": "integer",
+          "description": "Jumlah cicilan yang telah dibayar."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["BERJALAN", "LUNAS"],
+          "description": "Status pelunasan pelanggan."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan transaksi."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "customerPhone",
+        "customerAddress",
+        "customerIdNumber",
+        "itemName",
+        "category",
+        "saleType",
+        "capitalAmount",
+        "sellingPrice",
+        "downPayment",
+        "initialDebt",
+        "totalPaid",
+        "remainingDebt",
+        "tenorMonths",
+        "monthlyInstallment",
+        "installmentsPaidCount",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ArusKas": {
+      "title": "ArusKas",
+      "description": "Catatan uang masuk dan uang keluar otomatis dari modal, penjualan, DP, cicilan pelanggan, serta kas manual.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik akun Google."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["MASUK", "KELUAR"],
+          "description": "Jenis arus kas uang masuk atau uang keluar."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "MODAL_BARANG",
+            "DP_PENJUALAN",
+            "PENJUALAN_CASH",
+            "CICILAN_PELANGGAN",
+            "OPERASIONAL",
+            "TAMBAH_MODAL"
+          ],
+          "description": "Kategori kas."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Nominal uang dalam Rupiah."
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul transaksi kas."
+        },
+        "description": {
+          "type": "string",
+          "description": "Rincian keterangan kas."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "ID transaksi penjualan terkait jika ada."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Nama pelanggan terkait jika ada."
+        },
+        "installmentNumber": {
+          "type": "integer",
+          "description": "Urutan cicilan ke-berapa jika pembayaran cicilan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "category",
+        "amount",
+        "title",
+        "description",
+        "transactionId",
+        "customerName",
+        "installmentNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/TransaksiPenjualan"
+      },
+      "description": "Daftar transaksi penjualan cash dan credit milik pengguna."
+    },
+    "/users/{userId}/cashflows/{cashflowId}": {
+      "schema": {
+        "$ref": "#/entities/ArusKas"
+      },
+      "description": "Buku kas uang masuk dan uang keluar milik pengguna."
+    }
+  }
+}
